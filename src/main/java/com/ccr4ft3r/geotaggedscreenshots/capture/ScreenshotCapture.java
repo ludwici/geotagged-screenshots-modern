@@ -80,6 +80,9 @@ public final class ScreenshotCapture {
 
     public static boolean capture(File gameDirectory, String screenshotName, RenderTarget renderTarget, int screenshotScale, Consumer<Component> messageConsumer) {
         Minecraft minecraft = Minecraft.getInstance();
+        if (GeotaggedScreenshots.SCREENSHOT_TASKS.isStopping()) {
+            return true;
+        }
         if (minecraft.player == null || minecraft.level == null) {
             return false;
         }
@@ -90,12 +93,15 @@ public final class ScreenshotCapture {
         String name = screenshotName != null ? new File(screenshotName).getName() : new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss", Locale.ROOT).format(new Date());
         File requestedFile = new File(screenshotDirectory, name.endsWith(".png") ? name : name + ".png");
 
-        Screenshot.takeScreenshot(renderTarget, screenshotScale, image -> GeotaggedScreenshots.EXECUTOR.execute(() -> {
+        Screenshot.takeScreenshot(renderTarget, screenshotScale, image -> GeotaggedScreenshots.SCREENSHOT_TASKS.submit(() -> {
             try (image) {
                 File screenshotFile = ImageUtil.saveScreenshot(image, requestedFile, ClientConfig.CONFIG_DATA.useJpgForScreenshots.get());
                 File thumbnailFile = ImageUtil.createThumbnail(image, screenshotFile);
 
                 minecraft.execute(() -> {
+                    if (GeotaggedScreenshots.SCREENSHOT_TASKS.isStopping()) {
+                        return;
+                    }
                     if (minecraft.level == sourceLevel) {
                         GeotaggedScreenshots.load();
                         WorldScreenshotAlbum album = GeotaggedScreenshots.ALBUM;
@@ -112,9 +118,11 @@ public final class ScreenshotCapture {
                 });
             } catch (IOException e) {
                 LogUtils.getLogger().error("Couldn't save geotagged screenshot", e);
-                minecraft.execute(() -> messageConsumer.accept(Component.translatable("screenshot.failure", e.getMessage())));
+                if (!GeotaggedScreenshots.SCREENSHOT_TASKS.isStopping()) {
+                    minecraft.execute(() -> messageConsumer.accept(Component.translatable("screenshot.failure", e.getMessage())));
+                }
             }
-        }));
+        }, image::close));
 
         return true;
     }
