@@ -57,7 +57,7 @@ public class GeotaggedScreenshots {
 
     private static void onClientTick(ClientTickEvent.Post event) {
         Minecraft client = Minecraft.getInstance();
-        if (client.level == null) {
+        if (SCREENSHOT_TASKS.isStopping() || client.level == null) {
             if (ALBUM != null) {
                 closeAlbum();
             }
@@ -165,6 +165,10 @@ public class GeotaggedScreenshots {
     }
 
     private static void regenerateMissingThumbnails() {
+        if (SCREENSHOT_TASKS.isStopping()) {
+            return;
+        }
+
         List<GeotaggedScreenshot> missing = ALBUM.getScreenshots().stream()
                 .filter(screenshot -> !screenshot.getFile(ImageType.THUMBNAIL).exists()
                         && screenshot.getFile(ImageType.ORIGINAL).exists()
@@ -201,7 +205,7 @@ public class GeotaggedScreenshots {
                 }
                 Minecraft.getInstance().execute(() -> {
                     regenerating.remove(screenshot);
-                    if (ALBUM == null || ALBUM.getScreenshot(screenshot.getName()) != screenshot) {
+                    if (SCREENSHOT_TASKS.isStopping() || ALBUM == null || ALBUM.getScreenshot(screenshot.getName()) != screenshot) {
                         return;
                     }
                     if (generatedThumbnail != null && generatedThumbnail.isFile()) {
@@ -224,7 +228,7 @@ public class GeotaggedScreenshots {
         }
 
         Minecraft.getInstance().execute(() -> {
-            if (Minecraft.getInstance().player != null) {
+            if (!SCREENSHOT_TASKS.isStopping() && Minecraft.getInstance().player != null) {
                 Minecraft.getInstance().player.sendSystemMessage(Component.translatable("message." + ModConstants.MODID + "." + key, count));
             }
         });

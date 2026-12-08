@@ -1,1 +1,1 @@
-
+- Fixed an issue with Xaero's maps when exiting the game.

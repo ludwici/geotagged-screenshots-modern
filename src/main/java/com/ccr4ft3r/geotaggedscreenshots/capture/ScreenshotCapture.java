@@ -110,6 +110,9 @@ public final class ScreenshotCapture {
                 }
 
                 minecraft.execute(() -> {
+                    if (GeotaggedScreenshots.SCREENSHOT_TASKS.isStopping()) {
+                        return;
+                    }
                     if (minecraft.level == sourceLevel) {
                         GeotaggedScreenshots.recordScreenshot(screenshotFile, thumbnailFile);
                     }
