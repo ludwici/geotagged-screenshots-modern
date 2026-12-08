@@ -2,6 +2,7 @@ package com.ccr4ft3r.geotaggedscreenshots.capture;
 
 import com.ccr4ft3r.geotaggedscreenshots.GeotaggedScreenshots;
 import com.ccr4ft3r.geotaggedscreenshots.config.ClientConfig;
+import com.ccr4ft3r.geotaggedscreenshots.container.ScreenshotMetadata;
 import com.ccr4ft3r.geotaggedscreenshots.container.WorldScreenshotAlbum;
 import com.ccr4ft3r.geotaggedscreenshots.util.ImageUtil;
 import com.ccr4ft3r.geotaggedscreenshots.util.xaero.XaeroWaypointUtil;
@@ -68,6 +69,9 @@ public final class ScreenshotCapture {
 
     public static boolean capture(File gameDirectory, String screenshotName, RenderTarget renderTarget, Consumer<Component> messageConsumer) {
         Minecraft minecraft = Minecraft.getInstance();
+        if (GeotaggedScreenshots.SCREENSHOT_TASKS.isStopping()) {
+            return true;
+        }
         if (minecraft.player == null || minecraft.level == null) {
             return false;
         }
@@ -75,18 +79,25 @@ public final class ScreenshotCapture {
         NativeImage image = Screenshot.takeScreenshot(renderTarget);
         Vec3 position = minecraft.player.position();
         Level sourceLevel = minecraft.level;
+        String worldId = ScreenshotMetadata.currentWorldId();
+        var dimension = sourceLevel.dimension();
         File screenshotDirectory = new File(gameDirectory, "screenshots");
         String name = screenshotName != null ? new File(screenshotName).getName() : new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss", Locale.ROOT).format(new Date());
         File requestedFile = new File(screenshotDirectory, name.endsWith(".png") ? name : name + ".png");
 
-        GeotaggedScreenshots.EXECUTOR.execute(() -> {
+        GeotaggedScreenshots.SCREENSHOT_TASKS.submit(() -> {
             try (image) {
                 File screenshotFile = ImageUtil.saveScreenshot(image, requestedFile, ClientConfig.CONFIG_DATA.useJpgForScreenshots);
+                String savedName = screenshotFile.getName().replaceFirst("\\.[^.]+$", "");
+                ScreenshotMetadata.saveScreenshot(worldId, savedName, position, dimension);
                 File thumbnailFile = ImageUtil.createThumbnail(image, screenshotFile);
 
                 minecraft.execute(() -> {
+                    if (GeotaggedScreenshots.SCREENSHOT_TASKS.isStopping()) {
+                        return;
+                    }
                     if (minecraft.level == sourceLevel) {
-                        GeotaggedScreenshots.recordScreenshot(position, screenshotFile, thumbnailFile);
+                        GeotaggedScreenshots.recordScreenshot(screenshotFile, thumbnailFile);
                     }
 
                     if (!ClientConfig.CONFIG_DATA.disableScreenshotChatMessage) {
@@ -97,9 +108,11 @@ public final class ScreenshotCapture {
                 });
             } catch (IOException e) {
                 LogUtils.getLogger().error("Couldn't save geotagged screenshot", e);
-                minecraft.execute(() -> messageConsumer.accept(Component.translatable("screenshot.failure", e.getMessage())));
+                if (!GeotaggedScreenshots.SCREENSHOT_TASKS.isStopping()) {
+                    minecraft.execute(() -> messageConsumer.accept(Component.translatable("screenshot.failure", e.getMessage())));
+                }
             }
-        });
+        }, image::close);
 
         return true;
     }
