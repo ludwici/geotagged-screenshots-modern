@@ -14,10 +14,13 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 
 public final class ScreenshotMetadata {
@@ -45,14 +48,17 @@ public final class ScreenshotMetadata {
         return null;
     }
 
-    public static void load(String id) {
+    public static synchronized void load(String id) {
         if (id.equals(worldId)) {
             return;
         }
 
         worldId = id;
         ENTRIES.clear();
-        Path path = path();
+        read(path(id), ENTRIES);
+    }
+
+    private static void read(Path path, Map<String, Entry> target) {
         if (!Files.isRegularFile(path)) {
             return;
         }
@@ -62,7 +68,7 @@ public final class ScreenshotMetadata {
             if (entries != null) {
                 for (Entry entry : entries) {
                     if (entry != null && entry.name() != null && entry.dimension() != null) {
-                        ENTRIES.put(entry.name(), entry);
+                        target.put(entry.name(), entry);
                     }
                 }
             }
@@ -71,44 +77,67 @@ public final class ScreenshotMetadata {
         }
     }
 
-    public static Collection<Entry> entries() {
-        return java.util.List.copyOf(ENTRIES.values());
+    public static synchronized Collection<Entry> entries() {
+        return List.copyOf(ENTRIES.values());
     }
 
-    public static void saveScreenshot(String name, Vec3 position, ResourceKey<Level> dimension) {
-        put(name, position, dimension);
-    }
-
-    public static void importWaypoint(String name, Vec3 position, ResourceKey<Level> dimension) {
-        if (!ENTRIES.containsKey(name)) {
-            put(name, position, dimension);
-        }
-    }
-
-    private static void put(String name, Vec3 position, ResourceKey<Level> dimension) {
-        if (worldId == null) {
+    public static synchronized void saveScreenshot(String id, String name, Vec3 position, ResourceKey<Level> dimension) {
+        if (id == null) {
             return;
         }
 
-        ENTRIES.put(name, new Entry(name, (int) Math.floor(position.x), (int) Math.floor(position.y),
-                (int) Math.floor(position.z), dimension.identifier().toString()));
-        write();
+        Path path = path(id);
+        Map<String, Entry> entries = ENTRIES;
+        if (!id.equals(worldId)) {
+            entries = new LinkedHashMap<>();
+            read(path, entries);
+        }
+
+        entries.put(name, entry(name, position, dimension));
+        write(path, entries);
     }
 
-    private static Path path() {
+    public static synchronized void importWaypoint(String name, Vec3 position, ResourceKey<Level> dimension) {
+        if (worldId != null && !ENTRIES.containsKey(name)) {
+            ENTRIES.put(name, entry(name, position, dimension));
+            write(path(worldId), ENTRIES);
+        }
+    }
+
+    private static Entry entry(String name, Vec3 position, ResourceKey<Level> dimension) {
+        return new Entry(name, (int) Math.floor(position.x), (int) Math.floor(position.y),
+                (int) Math.floor(position.z), dimension.identifier().toString());
+    }
+
+    private static Path path(String worldId) {
         String id = UUID.nameUUIDFromBytes(worldId.getBytes(StandardCharsets.UTF_8)).toString();
         return ModConstants.SCREENSHOTS_DIR.toPath().resolve("geotagged_locations").resolve(id + ".json");
     }
 
-    private static void write() {
-        Path path = path();
+    private static void write(Path path, Map<String, Entry> entries) {
+        Path temporary = null;
         try {
             Files.createDirectories(path.getParent());
-            try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
-                GSON.toJson(ENTRIES.values(), writer);
+            temporary = Files.createTempFile(path.getParent(), path.getFileName().toString(), ".tmp");
+            try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
+                GSON.toJson(entries.values(), writer);
+            }
+
+            try {
+                Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException exception) {
+                Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (Exception exception) {
             LogUtils.getLogger().error("Could not save screenshot locations to {}", path, exception);
+        } finally {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (Exception exception) {
+                    LogUtils.getLogger().warn("Could not remove temporary screenshot metadata {}", temporary, exception);
+                }
+            }
         }
     }
 

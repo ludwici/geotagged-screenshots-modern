@@ -7,27 +7,27 @@ import com.ccr4ft3r.geotaggedscreenshots.container.ImageType;
 import com.ccr4ft3r.geotaggedscreenshots.container.ScreenshotMetadata;
 import com.ccr4ft3r.geotaggedscreenshots.container.WorldScreenshotAlbum;
 import com.ccr4ft3r.geotaggedscreenshots.util.ImageUtil;
+import com.ccr4ft3r.geotaggedscreenshots.util.ScreenshotTasks;
 import com.ccr4ft3r.geotaggedscreenshots.util.xaero.XaeroWaypointUtil;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.multiplayer.ClientLevel;
 
 import java.io.File;
 import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class GeotaggedScreenshots implements ClientModInitializer {
-    public static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+    public static final ScreenshotTasks SCREENSHOT_TASKS = new ScreenshotTasks();
     public static WorldScreenshotAlbum ALBUM;
     private static ClientLevel activeLevel;
     private static Runnable journeyRefresh;
@@ -36,6 +36,7 @@ public class GeotaggedScreenshots implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientConfig.load();
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> stopScreenshotTasks());
         ClientTickEvents.END_CLIENT_TICK.register(GeotaggedScreenshots::onClientTick);
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen != null && screen.getClass().getName().equals("xaero.map.gui.GuiMap")) {
@@ -62,6 +63,10 @@ public class GeotaggedScreenshots implements ClientModInitializer {
         }
     }
 
+    private static void stopScreenshotTasks() {
+        SCREENSHOT_TASKS.shutdown(3, TimeUnit.SECONDS);
+    }
+
     private static void closeAlbum() {
         if (ALBUM != null) {
             ALBUM.getScreenshots().forEach(GeotaggedScreenshot::close);
@@ -86,6 +91,10 @@ public class GeotaggedScreenshots implements ClientModInitializer {
     }
 
     public static void load() {
+        if (SCREENSHOT_TASKS.isStopping()) {
+            return;
+        }
+
         Minecraft client = Minecraft.getInstance();
         String worldId = ScreenshotMetadata.currentWorldId();
         if (worldId == null) {
@@ -118,9 +127,9 @@ public class GeotaggedScreenshots implements ClientModInitializer {
         refreshJourneyMap();
     }
 
-    public static void recordScreenshot(Vec3 position, File screenshotFile, File thumbnailFile) {
+    public static void recordScreenshot(File screenshotFile, File thumbnailFile) {
         Minecraft client = Minecraft.getInstance();
-        if (client.level == null) {
+        if (client.level == null || SCREENSHOT_TASKS.isStopping()) {
             return;
         }
 
@@ -130,11 +139,12 @@ public class GeotaggedScreenshots implements ClientModInitializer {
         }
 
         String name = screenshotFile.getName().replaceFirst("\\.[^.]+$", "");
-        ScreenshotMetadata.saveScreenshot(name, position, client.level.dimension());
-        GeotaggedScreenshot screenshot = new GeotaggedScreenshot(name)
-                .setFile(ImageType.ORIGINAL, screenshotFile)
-                .setFile(ImageType.THUMBNAIL, thumbnailFile);
-        ALBUM.add(screenshot);
+        GeotaggedScreenshot screenshot = ALBUM.getScreenshot(name);
+        if (screenshot == null) {
+            screenshot = new GeotaggedScreenshot(name);
+            ALBUM.add(screenshot);
+        }
+        screenshot.setFile(ImageType.ORIGINAL, screenshotFile).setFile(ImageType.THUMBNAIL, thumbnailFile);
         screenshot.getImageFuture(ImageType.THUMBNAIL);
 
         if (MapCompat.hasXaero()) {
@@ -160,7 +170,7 @@ public class GeotaggedScreenshots implements ClientModInitializer {
 
         for (GeotaggedScreenshot screenshot : missing) {
             regenerating.add(screenshot);
-            EXECUTOR.submit(() -> {
+            SCREENSHOT_TASKS.submit(() -> {
                 File originalFile = screenshot.getFile(ImageType.ORIGINAL);
                 File thumbnailFile = null;
                 try {
@@ -175,6 +185,9 @@ public class GeotaggedScreenshots implements ClientModInitializer {
                 }
 
                 File generatedThumbnail = thumbnailFile;
+                if (SCREENSHOT_TASKS.isStopping()) {
+                    return;
+                }
                 Minecraft.getInstance().execute(() -> {
                     regenerating.remove(screenshot);
                     if (ALBUM == null || ALBUM.getScreenshot(screenshot.getName()) != screenshot) {
@@ -190,7 +203,7 @@ public class GeotaggedScreenshots implements ClientModInitializer {
                         displayMessage("completed_thumbnail_regeneration", missing.size());
                     }
                 });
-            });
+            }, () -> {});
         }
     }
 
