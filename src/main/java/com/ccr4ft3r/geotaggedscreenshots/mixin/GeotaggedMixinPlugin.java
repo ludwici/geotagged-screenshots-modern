@@ -21,6 +21,12 @@ public class GeotaggedMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.contains(".journey.")) {
+            var journeyMap = LoadingModList.get().getModFileById("journeymap");
+            return journeyMap != null && journeyMap.getMods().stream().anyMatch(mod ->
+                    "journeymap".equals(mod.getModId()) && "26.2-6.0.11".equals(mod.getVersion().toString()));
+        }
+
         if (!mixinClassName.contains(".xaero.")) {
             return true;
         }
