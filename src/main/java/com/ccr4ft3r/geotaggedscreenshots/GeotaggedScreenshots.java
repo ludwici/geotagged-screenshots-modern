@@ -201,7 +201,7 @@ public class GeotaggedScreenshots implements ClientModInitializer {
 
         Minecraft.getInstance().execute(() -> {
             if (Minecraft.getInstance().player != null) {
-                Minecraft.getInstance().gui.getChat().addClientSystemMessage(Component.translatable("message." + ModConstants.MODID + "." + key, count));
+                Minecraft.getInstance().player.sendSystemMessage(Component.translatable("message." + ModConstants.MODID + "." + key, count));
             }
         });
     }

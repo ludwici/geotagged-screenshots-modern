@@ -143,7 +143,7 @@ public final class JourneyScreenshotMarkers {
                 }
 
                 Minecraft minecraft = Minecraft.getInstance();
-                minecraft.setScreen(new ScreenshotView(screenshot, new Vec3(entry.x(), entry.y(), entry.z()), minecraft.screen));
+                minecraft.gui.setScreen(new ScreenshotView(screenshot, new Vec3(entry.x(), entry.y(), entry.z()), minecraft.gui.screen()));
                 return false;
             }
         });
