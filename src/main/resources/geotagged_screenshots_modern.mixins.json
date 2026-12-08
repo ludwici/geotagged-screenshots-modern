@@ -9,7 +9,9 @@
     "xaero.WaypointRendererMixin",
     "xaero.WaypointReaderMixin",
     "xaero.WaypointMapRendererMixin",
-    "xaero.GuiMapClickMixin"
+    "xaero.GuiMapClickMixin",
+    "journey.JourneyMiniMapMixin",
+    "journey.JourneyDrawUtilMixin"
   ],
   "injectors": {
     "defaultRequire": 1
