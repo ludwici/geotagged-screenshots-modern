@@ -8,12 +8,12 @@ import com.ccr4ft3r.geotaggedscreenshots.container.ImageType;
 import com.ccr4ft3r.geotaggedscreenshots.container.ScreenshotMetadata;
 import com.ccr4ft3r.geotaggedscreenshots.container.WorldScreenshotAlbum;
 import com.ccr4ft3r.geotaggedscreenshots.util.ImageUtil;
+import com.ccr4ft3r.geotaggedscreenshots.util.ScreenshotTasks;
 import com.ccr4ft3r.geotaggedscreenshots.util.xaero.XaeroWaypointUtil;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -23,18 +23,18 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.GameShuttingDownEvent;
 
 import java.io.File;
 import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Mod(value = ModConstants.MODID, dist = Dist.CLIENT)
 public class GeotaggedScreenshots {
-    public static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+    public static final ScreenshotTasks SCREENSHOT_TASKS = new ScreenshotTasks();
     public static WorldScreenshotAlbum ALBUM;
     private static ClientLevel activeLevel;
     private static Runnable journeyRefresh;
@@ -43,6 +43,7 @@ public class GeotaggedScreenshots {
     public GeotaggedScreenshots(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.CONFIG, ModConstants.MODID + "-client.toml");
         NeoForge.EVENT_BUS.addListener(GeotaggedScreenshots::onScreenOpening);
+        NeoForge.EVENT_BUS.addListener(GameShuttingDownEvent.class, event -> stopScreenshotTasks());
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, GeotaggedScreenshots::onClientTick);
         NeoForge.EVENT_BUS.addListener(ScreenshotCapture::onFramePre);
         NeoForge.EVENT_BUS.addListener(ScreenshotCapture::onFramePost);
@@ -56,7 +57,7 @@ public class GeotaggedScreenshots {
 
     private static void onClientTick(ClientTickEvent.Post event) {
         Minecraft client = Minecraft.getInstance();
-        if (client.level == null) {
+        if (SCREENSHOT_TASKS.isStopping() || client.level == null) {
             if (ALBUM != null) {
                 closeAlbum();
             }
@@ -71,6 +72,10 @@ public class GeotaggedScreenshots {
         if (MapCompat.hasXaero() && XaeroWaypointUtil.needsSync()) {
             load();
         }
+    }
+
+    private static void stopScreenshotTasks() {
+        SCREENSHOT_TASKS.shutdown(3, TimeUnit.SECONDS);
     }
 
     private static void closeAlbum() {
@@ -97,6 +102,10 @@ public class GeotaggedScreenshots {
     }
 
     public static void load() {
+        if (SCREENSHOT_TASKS.isStopping()) {
+            return;
+        }
+
         Minecraft client = Minecraft.getInstance();
         String worldId = ScreenshotMetadata.currentWorldId();
         if (worldId == null) {
@@ -129,9 +138,9 @@ public class GeotaggedScreenshots {
         refreshJourneyMap();
     }
 
-    public static void recordScreenshot(Vec3 position, File screenshotFile, File thumbnailFile) {
+    public static void recordScreenshot(File screenshotFile, File thumbnailFile) {
         Minecraft client = Minecraft.getInstance();
-        if (client.level == null) {
+        if (client.level == null || SCREENSHOT_TASKS.isStopping()) {
             return;
         }
 
@@ -141,11 +150,12 @@ public class GeotaggedScreenshots {
         }
 
         String name = screenshotFile.getName().replaceFirst("\\.[^.]+$", "");
-        ScreenshotMetadata.saveScreenshot(name, position, client.level.dimension());
-        GeotaggedScreenshot screenshot = new GeotaggedScreenshot(name)
-                .setFile(ImageType.ORIGINAL, screenshotFile)
-                .setFile(ImageType.THUMBNAIL, thumbnailFile);
-        ALBUM.add(screenshot);
+        GeotaggedScreenshot screenshot = ALBUM.getScreenshot(name);
+        if (screenshot == null) {
+            screenshot = new GeotaggedScreenshot(name);
+            ALBUM.add(screenshot);
+        }
+        screenshot.setFile(ImageType.ORIGINAL, screenshotFile).setFile(ImageType.THUMBNAIL, thumbnailFile);
         screenshot.getImageFuture(ImageType.THUMBNAIL);
 
         if (MapCompat.hasXaero()) {
@@ -155,6 +165,10 @@ public class GeotaggedScreenshots {
     }
 
     private static void regenerateMissingThumbnails() {
+        if (SCREENSHOT_TASKS.isStopping()) {
+            return;
+        }
+
         List<GeotaggedScreenshot> missing = ALBUM.getScreenshots().stream()
                 .filter(screenshot -> !screenshot.getFile(ImageType.THUMBNAIL).exists()
                         && screenshot.getFile(ImageType.ORIGINAL).exists()
@@ -171,7 +185,7 @@ public class GeotaggedScreenshots {
 
         for (GeotaggedScreenshot screenshot : missing) {
             regenerating.add(screenshot);
-            EXECUTOR.submit(() -> {
+            SCREENSHOT_TASKS.submit(() -> {
                 File originalFile = screenshot.getFile(ImageType.ORIGINAL);
                 File thumbnailFile = null;
                 try {
@@ -186,9 +200,12 @@ public class GeotaggedScreenshots {
                 }
 
                 File generatedThumbnail = thumbnailFile;
+                if (SCREENSHOT_TASKS.isStopping()) {
+                    return;
+                }
                 Minecraft.getInstance().execute(() -> {
                     regenerating.remove(screenshot);
-                    if (ALBUM == null || ALBUM.getScreenshot(screenshot.getName()) != screenshot) {
+                    if (SCREENSHOT_TASKS.isStopping() || ALBUM == null || ALBUM.getScreenshot(screenshot.getName()) != screenshot) {
                         return;
                     }
                     if (generatedThumbnail != null && generatedThumbnail.isFile()) {
@@ -201,7 +218,7 @@ public class GeotaggedScreenshots {
                         displayMessage("completed_thumbnail_regeneration", missing.size());
                     }
                 });
-            });
+            }, () -> {});
         }
     }
 
@@ -211,7 +228,7 @@ public class GeotaggedScreenshots {
         }
 
         Minecraft.getInstance().execute(() -> {
-            if (Minecraft.getInstance().player != null) {
+            if (!SCREENSHOT_TASKS.isStopping() && Minecraft.getInstance().player != null) {
                 Minecraft.getInstance().gui.getChat().addClientSystemMessage(Component.translatable("message." + ModConstants.MODID + "." + key, count));
             }
         });
