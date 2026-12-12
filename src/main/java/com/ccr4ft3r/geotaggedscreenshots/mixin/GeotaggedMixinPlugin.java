@@ -1,7 +1,6 @@
 package com.ccr4ft3r.geotaggedscreenshots.mixin;
 
 import net.neoforged.fml.loading.FMLLoader;
-import com.mojang.logging.LogUtils;
 
 import com.ccr4ft3r.geotaggedscreenshots.compat.journey.JourneyRendererCompatibility;
 import org.objectweb.asm.tree.ClassNode;
@@ -38,10 +37,7 @@ public class GeotaggedMixinPlugin implements IMixinConfigPlugin {
             return true;
         }
 
-        var mods = FMLLoader.getCurrent().getLoadingModList();
-        boolean apply = mods.getModFileById("xaeroworldmap") != null && mods.getModFileById("xaerominimap") != null;
-        LogUtils.getLogger().info("[Geotagged] Xaero mixin {}: {}", mixinClassName, apply);
-        return apply;
+        return FMLLoader.getCurrent().getLoadingModList().getModFileById("xaeroworldmap") != null && FMLLoader.getCurrent().getLoadingModList().getModFileById("xaerominimap") != null;
     }
 
     @Override

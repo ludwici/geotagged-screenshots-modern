@@ -39,11 +39,9 @@ public class GeotaggedScreenshots {
     public static WorldScreenshotAlbum ALBUM;
     private static ClientLevel activeLevel;
     private static Runnable journeyRefresh;
-    private static boolean missingWorldIdLogged;
     private static final Set<GeotaggedScreenshot> regenerating = new HashSet<>();
 
     public GeotaggedScreenshots(IEventBus modEventBus, ModContainer modContainer) {
-        LogUtils.getLogger().info("[Geotagged] 26.4 NeoForge diagnostic build initialized; Xaero={}", MapCompat.hasXaero());
         modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.CONFIG, ModConstants.MODID + "-client.toml");
         NeoForge.EVENT_BUS.addListener(GeotaggedScreenshots::onScreenOpening);
         if (MapCompat.hasXaero()) {
@@ -115,20 +113,14 @@ public class GeotaggedScreenshots {
         Minecraft client = Minecraft.getInstance();
         String worldId = ScreenshotMetadata.currentWorldId();
         if (worldId == null) {
-            if (client.level != null && !missingWorldIdLogged) {
-                missingWorldIdLogged = true;
-                LogUtils.getLogger().warn("[Geotagged] Cannot identify active world: integratedServer={}, remoteServer={}", client.getSingleplayerServer() != null, client.getCurrentServer() != null);
-            }
             return;
         }
-        missingWorldIdLogged = false;
 
         boolean newWorld = ALBUM == null || !ALBUM.getId().equals(worldId);
         if (newWorld) {
             closeAlbum();
             ALBUM = new WorldScreenshotAlbum(worldId);
             ScreenshotMetadata.load(worldId);
-            LogUtils.getLogger().info("[Geotagged] Album opened: locations={}, Xaero={}", ScreenshotMetadata.entries().size(), MapCompat.hasXaero());
             for (ScreenshotMetadata.Entry entry : ScreenshotMetadata.entries()) {
                 GeotaggedScreenshot screenshot = new GeotaggedScreenshot(entry.name());
                 if (screenshot.getFile(ImageType.ORIGINAL).isFile()) {
@@ -168,7 +160,6 @@ public class GeotaggedScreenshots {
             ALBUM.add(screenshot);
         }
         screenshot.setFile(ImageType.ORIGINAL, screenshotFile).setFile(ImageType.THUMBNAIL, thumbnailFile);
-        LogUtils.getLogger().info("[Geotagged] Registered screenshot {} in album; Xaero={}", name, MapCompat.hasXaero());
         screenshot.getImageFuture(ImageType.THUMBNAIL);
 
         if (MapCompat.hasXaero()) {

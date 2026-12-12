@@ -27,7 +27,6 @@ public final class XaeroWaypointUtil {
     private static Object synchronizedLevel;
     private static int synchronizedWaypointCount = -1;
     private static int scanTicks;
-    private static boolean waitingForWorldLogged;
 
     private XaeroWaypointUtil() {
     }
@@ -91,7 +90,6 @@ public final class XaeroWaypointUtil {
         synchronizedLevel = null;
         synchronizedWaypointCount = -1;
         scanTicks = 0;
-        waitingForWorldLogged = false;
     }
 
     public static void requestWorldMapRefresh() {
@@ -104,14 +102,8 @@ public final class XaeroWaypointUtil {
         WaypointSet set = getScreenshotWaypointSet();
         Minecraft minecraft = Minecraft.getInstance();
         if (set == null || minecraft.level == null || GeotaggedScreenshots.ALBUM == null) {
-            if (!waitingForWorldLogged) {
-                waitingForWorldLogged = true;
-                LogUtils.getLogger().info("[Geotagged] Xaero sync waiting: session={}, waypointSet={}, album={}", getSession() != null, set != null, GeotaggedScreenshots.ALBUM != null);
-            }
             return false;
         }
-
-        waitingForWorldLogged = false;
 
         Set<String> names = new HashSet<>();
         for (Waypoint waypoint : set.getWaypoints()) {
@@ -142,10 +134,6 @@ public final class XaeroWaypointUtil {
             saveCurrentWorld();
         } else {
             requestWorldMapRefresh();
-        }
-
-        if (synchronizedWaypointSet != set || synchronizedAlbum != GeotaggedScreenshots.ALBUM || changed) {
-            LogUtils.getLogger().info("[Geotagged] Xaero sync: set={}, waypoints={}, locations={}, screenshots={}, added={}, worldMapBridge={}", getWaypointSet(), countWaypoints(set), ScreenshotMetadata.entries().size(), GeotaggedScreenshots.ALBUM.getScreenshots().size(), changed, SupportMods.xaeroMinimap != null);
         }
 
         synchronizedWaypointSet = set;
