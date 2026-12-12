@@ -50,7 +50,7 @@ public abstract class WaypointMapRendererMixin {
 
         int width = ThumbnailGeometry.minimapWidth();
         int height = ThumbnailGeometry.minimapHeight(image.getWidth(), image.getHeight());
-        graphics.blit(texture, x - width / 2, y - height / 2, 0, 0, width, height, 1, 1, 1, GuiPipeline.TEXTURED);
+        graphics.blit(texture, x - width / 2, y - height / 2, 0, 0, width, height, 1, 1, 1, GuiPipeline.TEXTURED.pipeline());
         ci.cancel();
     }
 }
