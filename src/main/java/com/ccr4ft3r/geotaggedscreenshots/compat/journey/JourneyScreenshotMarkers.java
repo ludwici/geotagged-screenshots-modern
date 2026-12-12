@@ -31,6 +31,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 public final class JourneyScreenshotMarkers {
+    private static final int LEFT_MOUSE_BUTTON = 1;
     private static IClientAPI api;
     private static boolean mappingActive;
     private static String activeWorld;
@@ -138,7 +139,7 @@ public final class JourneyScreenshotMarkers {
         marker.setOverlayListener(new IOverlayListener() {
             @Override
             public boolean onMouseClick(UIState state, Point2D.Double mouse, BlockPos block, int button, boolean doubleClick) {
-                if (button != 0 || state.ui != Context.UI.Fullscreen) {
+                if (button != LEFT_MOUSE_BUTTON || state.ui != Context.UI.Fullscreen || GeotaggedScreenshots.SCREENSHOT_TASKS.isStopping()) {
                     return true;
                 }
 
