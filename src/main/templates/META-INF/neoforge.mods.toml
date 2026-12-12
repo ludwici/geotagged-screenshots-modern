@@ -48,6 +48,6 @@ side="CLIENT"
 [[dependencies.${mod_id}]]
 modId="journeymap"
 type="optional"
-versionRange="[26.3-6.0.0,)"
+versionRange="[26.4-6.0.0,)"
 ordering="NONE"
 side="CLIENT"
