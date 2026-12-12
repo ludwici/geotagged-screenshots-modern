@@ -16,6 +16,8 @@ on:
           - 26.2-neo
           - 26.3-fabric
           - 26.3-neo
+          - 26.4-fabric
+          - 26.4-neo
       confirm:
         description: "Type PUBLISH to confirm the CurseForge upload"
         required: true
@@ -45,7 +47,7 @@ jobs:
           java-version: ${{ startsWith(inputs.target_branch, '1.21.1') && '21' || '25' }}
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: ${{ inputs.target_branch == '1.21.1-neo' && '9.2.1' || (endsWith(inputs.target_branch, '-fabric') && !startsWith(inputs.target_branch, '1.21.1') && '9.7.0' || '9.5.1') }}
+          gradle-version: ${{ inputs.target_branch == '26.4-fabric' && '9.8.2' || (inputs.target_branch == '26.4-neo' || inputs.target_branch == '1.21.1-neo') && '9.2.1' || (endsWith(inputs.target_branch, '-fabric') && !startsWith(inputs.target_branch, '1.21.1') && '9.7.0' || '9.5.1') }}
       - name: Check CurseForge token
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
@@ -61,7 +63,8 @@ jobs:
       (startsWith(github.event.head_commit.message, '[publish 1.21.1]') ||
        startsWith(github.event.head_commit.message, '[publish 26.1.2]') ||
        startsWith(github.event.head_commit.message, '[publish 26.2]') ||
-       startsWith(github.event.head_commit.message, '[publish 26.3]'))
+       startsWith(github.event.head_commit.message, '[publish 26.3]') ||
+       startsWith(github.event.head_commit.message, '[publish 26.4]'))
     name: Publish ${{ matrix.loader }} (requested version)
     runs-on: ubuntu-latest
     strategy:
@@ -69,7 +72,7 @@ jobs:
       matrix:
         loader: [fabric, neo]
     env:
-      MC_VERSION: ${{ startsWith(github.event.head_commit.message, '[publish 1.21.1]') && '1.21.1' || startsWith(github.event.head_commit.message, '[publish 26.1.2]') && '26.1.2' || startsWith(github.event.head_commit.message, '[publish 26.2]') && '26.2' || '26.3' }}
+      MC_VERSION: ${{ startsWith(github.event.head_commit.message, '[publish 1.21.1]') && '1.21.1' || startsWith(github.event.head_commit.message, '[publish 26.1.2]') && '26.1.2' || startsWith(github.event.head_commit.message, '[publish 26.2]') && '26.2' || startsWith(github.event.head_commit.message, '[publish 26.4]') && '26.4' || '26.3' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,7 +83,7 @@ jobs:
           java-version: ${{ env.MC_VERSION == '1.21.1' && '21' || '25' }}
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: ${{ env.MC_VERSION == '1.21.1' && matrix.loader == 'neo' && '9.2.1' || env.MC_VERSION != '1.21.1' && matrix.loader == 'fabric' && '9.7.0' || '9.5.1' }}
+          gradle-version: ${{ env.MC_VERSION == '26.4' && matrix.loader == 'fabric' && '9.8.2' || (env.MC_VERSION == '1.21.1' || env.MC_VERSION == '26.4') && matrix.loader == 'neo' && '9.2.1' || env.MC_VERSION != '1.21.1' && matrix.loader == 'fabric' && '9.7.0' || '9.5.1' }}
       - name: Check CurseForge token
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
