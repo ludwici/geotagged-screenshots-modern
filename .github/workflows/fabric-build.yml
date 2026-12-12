@@ -1,12 +1,12 @@
-name: Fabric 26.3 Build
+name: Fabric 26.4 Build
 
 on:
   push:
     branches:
-      - 26.3-fabric
+      - 26.4-fabric
   pull_request:
     branches:
-      - 26.3-fabric
+      - 26.4-fabric
   workflow_dispatch:
 
 jobs:
@@ -22,13 +22,13 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.7.0'
+          gradle-version: '9.8.2'
       - name: Build Fabric mod and run tests
         run: gradle clean build --no-daemon --stacktrace
       - name: Upload Fabric JAR
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: geotagged-screenshots-modern-26.3-fabric
+          name: geotagged-screenshots-modern-26.4-fabric
           path: build/libs/*-fabric-*.jar
           if-no-files-found: error
