@@ -1,7 +1,7 @@
 package com.ccr4ft3r.geotaggedscreenshots.util;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 
 public class RenderUtil {
@@ -10,6 +10,6 @@ public class RenderUtil {
             return;
         }
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, textureId, x, y, 0.0F, 0.0F, scaledWidth, scaledHeight, width, height, width, height);
+        graphics.blit(GuiPipeline.TEXTURED, textureId, x, y, 0.0F, 0.0F, scaledWidth, scaledHeight, width, height, width, height);
     }
 }

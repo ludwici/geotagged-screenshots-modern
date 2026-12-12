@@ -3,7 +3,8 @@ package com.ccr4ft3r.geotaggedscreenshots.container;
 import com.ccr4ft3r.geotaggedscreenshots.util.ImageUtil;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import java.util.UUID;
 
@@ -18,6 +19,7 @@ public class GeotaggedScreenshot {
     private final Map<ImageType, File> fileByType = new EnumMap<>(ImageType.class);
     private final Map<ImageType, CompletableFuture<NativeImage>> futureByType = new EnumMap<>(ImageType.class);
     private final Map<ImageType, Identifier> textureByType = new EnumMap<>(ImageType.class);
+    private final Map<ImageType, TextureResources> resourcesByType = new EnumMap<>(ImageType.class);
 
     public GeotaggedScreenshot(String name) {
         this.name = name;
@@ -67,7 +69,14 @@ public class GeotaggedScreenshot {
         }
 
         id = Identifier.fromNamespaceAndPath("geotagged_screenshots", "images/" + UUID.randomUUID().toString());
-        Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "Geotagged " + type.name().toLowerCase(), image));
+        TextureResources resources = TextureResources.from2dImage(() -> "Geotagged " + type.name().toLowerCase(), image);
+        try {
+            Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(resources));
+        } catch (RuntimeException | Error exception) {
+            resources.close();
+            throw exception;
+        }
+        resourcesByType.put(type, resources);
         textureByType.put(type, id);
         return id;
     }
@@ -82,14 +91,18 @@ public class GeotaggedScreenshot {
             Minecraft.getInstance().getTextureManager().release(id);
         }
 
+        TextureResources resources = resourcesByType.remove(type);
+        if (resources != null) {
+            resources.close();
+        }
+
         CompletableFuture<NativeImage> future = futureByType.remove(type);
-        if (future != null && id == null) {
-            NativeImage image = future.getNow(null);
-            if (image != null) {
-                image.close();
-            } else {
-                future.cancel(true);
-            }
+        if (future != null) {
+            future.thenAccept(image -> {
+                if (image != null) {
+                    image.close();
+                }
+            });
         }
     }
 

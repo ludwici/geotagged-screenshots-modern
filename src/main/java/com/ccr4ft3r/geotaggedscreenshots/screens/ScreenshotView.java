@@ -41,8 +41,8 @@ public class ScreenshotView extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
 
         CompletableFuture<NativeImage> future = screenshot.getImageFuture(ImageType.ORIGINAL);
         if (future == null) {
@@ -75,7 +75,7 @@ public class ScreenshotView extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         graphics.fill(0, 0, width, height, 0xFF141820);
     }
 
