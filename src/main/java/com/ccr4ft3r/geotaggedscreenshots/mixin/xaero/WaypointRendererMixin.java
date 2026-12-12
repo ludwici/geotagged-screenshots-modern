@@ -7,7 +7,7 @@ import com.ccr4ft3r.geotaggedscreenshots.util.ThumbnailGeometry;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import xaero.lib.client.graphics.XaeroBufferProvider;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -66,7 +66,7 @@ public abstract class WaypointRendererMixin extends ElementRenderer<Waypoint, Wa
             pose.translate(partialX, partialY, 0.0D);
             float waypointScale = scale * this.context.worldmapWaypointsScale;
             pose.scale(waypointScale, waypointScale, 1.0F);
-            graphics.blit(id, -width / 2, -height / 2, 0, 1, width, height, 1, 0, 1, RenderPipelines.GUI_TEXTURED);
+            graphics.blit(id, -width / 2, -height / 2, 0, 1, width, height, 1, 0, 1, GuiPipeline.TEXTURED);
         } finally {
             pose.popPose();
         }

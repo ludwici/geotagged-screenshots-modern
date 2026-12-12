@@ -6,7 +6,7 @@ import com.ccr4ft3r.geotaggedscreenshots.container.ImageType;
 import com.ccr4ft3r.geotaggedscreenshots.util.ThumbnailGeometry;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -50,7 +50,7 @@ public abstract class WaypointMapRendererMixin {
 
         int width = ThumbnailGeometry.minimapWidth();
         int height = ThumbnailGeometry.minimapHeight(image.getWidth(), image.getHeight());
-        graphics.blit(texture, x - width / 2, y - height / 2, 0, 0, width, height, 1, 1, 1, RenderPipelines.GUI_TEXTURED);
+        graphics.blit(texture, x - width / 2, y - height / 2, 0, 0, width, height, 1, 1, 1, GuiPipeline.TEXTURED);
         ci.cancel();
     }
 }
