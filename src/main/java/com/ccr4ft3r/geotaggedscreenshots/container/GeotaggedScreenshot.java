@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
 import java.util.UUID;
 
@@ -70,10 +71,16 @@ public class GeotaggedScreenshot {
 
         id = Identifier.fromNamespaceAndPath("geotagged_screenshots", "images/" + UUID.randomUUID().toString());
         TextureResources resources = TextureResources.from2dImage(() -> "Geotagged " + type.name().toLowerCase(), image);
+        TextureManager textureManager = Minecraft.getInstance().getTextureManager();
         try {
-            Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(resources));
+            textureManager.registerProvider(id, new ExternalTextureProvider(resources));
+            textureManager.getTexture(id);
         } catch (RuntimeException | Error exception) {
-            resources.close();
+            try {
+                textureManager.release(id);
+            } finally {
+                resources.close();
+            }
             throw exception;
         }
         resourcesByType.put(type, resources);
