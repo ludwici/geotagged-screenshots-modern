@@ -7,6 +7,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import xaero.map.element.HoveredMapElementHolder;
 import xaero.map.gui.GuiMap;
 import xaero.map.mods.gui.Waypoint;
@@ -25,8 +26,13 @@ public final class GuiMapClickHandler {
     private GuiMapClickHandler() {
     }
 
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(GuiMapClickHandler::onMousePressed);
+        NeoForge.EVENT_BUS.addListener(GuiMapClickHandler::onMouseReleased);
+    }
+
     public static void onMousePressed(ScreenEvent.MouseButtonPressed.Pre event) {
-        if (event.getButton() != LEFT_MOUSE_BUTTON || !(event.getScreen() instanceof GuiMap map)) {
+        if (GeotaggedScreenshots.SCREENSHOT_TASKS.isStopping() || event.getButton() != LEFT_MOUSE_BUTTON || !(event.getScreen() instanceof GuiMap map)) {
             return;
         }
 
@@ -42,7 +48,7 @@ public final class GuiMapClickHandler {
 
         GuiMap initialScreen = pressedMap;
         pressedMap = null;
-        if (initialScreen == null || event.getScreen() != initialScreen
+        if (GeotaggedScreenshots.SCREENSHOT_TASKS.isStopping() || initialScreen == null || event.getScreen() != initialScreen
                 || Math.abs(event.getMouseX() - pressedX) >= MAX_DRAG_DISTANCE
                 || Math.abs(event.getMouseY() - pressedY) >= MAX_DRAG_DISTANCE
                 || GeotaggedScreenshots.ALBUM == null) {

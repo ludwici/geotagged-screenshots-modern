@@ -7,9 +7,12 @@
     "ScreenshotMixin",
     "xaero.WaypointRendererMixin",
     "xaero.WaypointReaderMixin",
-    "xaero.WaypointMapRendererMixin"
+    "xaero.WaypointMapRendererMixin",
+    "journey.JourneyMiniMapMixin",
+    "journey.JourneyDrawUtilMixin"
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "plugin": "com.ccr4ft3r.geotaggedscreenshots.mixin.GeotaggedMixinPlugin"
 }
