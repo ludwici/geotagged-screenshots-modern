@@ -1,6 +1,7 @@
 package com.ccr4ft3r.geotaggedscreenshots.mixin;
 
-import net.neoforged.fml.loading.LoadingModList;
+import net.neoforged.fml.loading.FMLLoader;
+import com.mojang.logging.LogUtils;
 
 import com.ccr4ft3r.geotaggedscreenshots.compat.journey.JourneyRendererCompatibility;
 import org.objectweb.asm.tree.ClassNode;
@@ -26,7 +27,7 @@ public class GeotaggedMixinPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.contains(".journey.")) {
             if (journeyRendererCompatible == null) {
-                var journeyMap = LoadingModList.get().getModFileById("journeymap");
+                var journeyMap = FMLLoader.getCurrent().getLoadingModList().getModFileById("journeymap");
                 journeyRendererCompatible = journeyMap != null
                         && JourneyRendererCompatibility.check(journeyMap.getFile().getContents()::openFile);
             }
@@ -37,7 +38,10 @@ public class GeotaggedMixinPlugin implements IMixinConfigPlugin {
             return true;
         }
 
-        return LoadingModList.get().getModFileById("xaeroworldmap") != null && LoadingModList.get().getModFileById("xaerominimap") != null;
+        var mods = FMLLoader.getCurrent().getLoadingModList();
+        boolean apply = mods.getModFileById("xaeroworldmap") != null && mods.getModFileById("xaerominimap") != null;
+        LogUtils.getLogger().info("[Geotagged] Xaero mixin {}: {}", mixinClassName, apply);
+        return apply;
     }
 
     @Override

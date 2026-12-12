@@ -10,6 +10,8 @@ import xaero.lib.client.graphics.XaeroBufferProvider;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import com.mojang.logging.LogUtils;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -28,6 +30,9 @@ import java.util.concurrent.CompletableFuture;
 
 @Mixin(WaypointRenderer.class)
 public abstract class WaypointRendererMixin extends ElementRenderer<Waypoint, WaypointRenderContext, WaypointRenderer> {
+    @Unique
+    private static boolean geotagged_screenshots$thumbnailLogged;
+
     protected WaypointRendererMixin(WaypointRenderContext context, ElementRenderProvider<Waypoint, WaypointRenderContext> provider, ElementReader<Waypoint, WaypointRenderContext, WaypointRenderer> reader) {
         super(context, provider, reader);
     }
@@ -58,6 +63,11 @@ public abstract class WaypointRendererMixin extends ElementRenderer<Waypoint, Wa
         Identifier id = screenshot.getId(ImageType.THUMBNAIL);
         if (id == null) {
             return;
+        }
+
+        if (!geotagged_screenshots$thumbnailLogged) {
+            geotagged_screenshots$thumbnailLogged = true;
+            LogUtils.getLogger().info("[Geotagged] Rendering first screenshot thumbnail on world map");
         }
 
         PoseStack pose = graphics.pose();

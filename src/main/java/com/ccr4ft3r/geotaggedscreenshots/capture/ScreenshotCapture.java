@@ -50,6 +50,7 @@ public final class ScreenshotCapture {
         }
 
         REQUESTS.add(new Request(gameDirectory, renderTarget, messageConsumer));
+        LogUtils.getLogger().info("[Geotagged] Screenshot queued for HUD-free capture");
         return true;
     }
 
@@ -64,6 +65,7 @@ public final class ScreenshotCapture {
             return;
         }
 
+        LogUtils.getLogger().info("[Geotagged] Processing {} queued screenshot requests", REQUESTS.size());
         List<Request> ready = new ArrayList<>(REQUESTS);
         REQUESTS.clear();
         frameReady = false;
@@ -94,6 +96,7 @@ public final class ScreenshotCapture {
         Level sourceLevel = minecraft.level;
         String worldId = ScreenshotMetadata.currentWorldId();
         ResourceKey<Level> dimension = sourceLevel.dimension();
+        LogUtils.getLogger().info("[Geotagged] Capture requested: worldIdentified={}, dimension={}", worldId != null, dimension.identifier());
         File screenshotDirectory = new File(gameDirectory, "screenshots");
         String name = screenshotName != null ? new File(screenshotName).getName() : new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss", Locale.ROOT).format(new Date());
         File requestedFile = new File(screenshotDirectory, name.endsWith(".png") ? name : name + ".png");
@@ -104,6 +107,7 @@ public final class ScreenshotCapture {
                 String savedName = screenshotFile.getName().replaceFirst("\\.[^.]+$", "");
                 ScreenshotMetadata.saveScreenshot(worldId, savedName, position, dimension);
                 File thumbnailFile = ImageUtil.createThumbnail(image, screenshotFile);
+                LogUtils.getLogger().info("[Geotagged] Saved screenshot {} and thumbnail {}", screenshotFile.getName(), thumbnailFile.getName());
 
                 if (GeotaggedScreenshots.SCREENSHOT_TASKS.isStopping()) {
                     return;
