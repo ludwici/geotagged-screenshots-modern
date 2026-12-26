@@ -38,6 +38,7 @@ public class GeotaggedScreenshots {
     public static WorldScreenshotAlbum ALBUM;
     private static ClientLevel activeLevel;
     private static Runnable journeyRefresh;
+    private static Runnable dioramaRefresh;
     private static final Set<GeotaggedScreenshot> regenerating = new HashSet<>();
 
     public GeotaggedScreenshots(IEventBus modEventBus, ModContainer modContainer) {
@@ -95,6 +96,17 @@ public class GeotaggedScreenshots {
         journeyRefresh = callback;
     }
 
+    public static void setDioramaRefresh(Runnable callback) {
+        dioramaRefresh = callback;
+    }
+
+    private static void refreshMaps() {
+        if (dioramaRefresh != null) {
+            dioramaRefresh.run();
+        }
+        refreshJourneyMap();
+    }
+
     private static void refreshJourneyMap() {
         if (journeyRefresh != null) {
             journeyRefresh.run();
@@ -135,7 +147,7 @@ public class GeotaggedScreenshots {
         if (newWorld || ALBUM.getScreenshots().size() > before) {
             regenerateMissingThumbnails();
         }
-        refreshJourneyMap();
+        refreshMaps();
     }
 
     public static void recordScreenshot(File screenshotFile, File thumbnailFile) {
@@ -161,7 +173,7 @@ public class GeotaggedScreenshots {
         if (MapCompat.hasXaero()) {
             XaeroWaypointUtil.loadExistingWaypoints();
         }
-        refreshJourneyMap();
+        refreshMaps();
     }
 
     private static void regenerateMissingThumbnails() {
