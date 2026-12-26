@@ -23,9 +23,11 @@ public abstract class AddonOverlayMixin {
         geotagged$renderer.begin(view, fullscreen);
     }
 
-    @Inject(method = "marker(Ldev/diorama/render/AddonOverlay$Quads;Ldev/diorama/api/Marker;IFFFD)V", at = @At("HEAD"), require = 0)
+    @Inject(method = "marker(Ldev/diorama/render/AddonOverlay$Quads;Ldev/diorama/api/Marker;IFFFD)V", at = @At("HEAD"), cancellable = true, require = 0)
     private void geotagged$capture(@Coerce Object quads, Marker marker, int tile, float x, float y, float half, double gui, CallbackInfo ci) {
-        geotagged$renderer.capture(marker, x, y, half);
+        if (geotagged$renderer.capture(marker, x, y)) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "drawMarkers(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Ldev/diorama/render/MapViewport$View;Ldev/diorama/api/DimensionId;Z)V", at = @At("RETURN"), require = 0)
