@@ -98,12 +98,8 @@ public final class DioramaScreenshotAddon implements DioramaAddon {
 
             Marker marker;
             try {
-                String label = entry.name().replaceAll("§.", "").strip();
-                if (label.length() > Marker.MAX_LABEL_LENGTH) {
-                    label = label.substring(0, Marker.MAX_LABEL_LENGTH);
-                }
                 marker = Marker.builder(DimensionId.of(entry.dimension()), entry.x() + 0.5, entry.y(), entry.z() + 0.5)
-                        .rgb(0x5FA9DB).size(Marker.MAX_SIZE).label(label).build();
+                        .rgb(0x5FA9DB).size(DioramaPreviewRenderer.PREVIEW_SIZE).build();
             } catch (IllegalArgumentException exception) {
                 LogUtils.getLogger().warn("Invalid Diorama screenshot location {}", entry.name(), exception);
                 continue;
@@ -149,35 +145,46 @@ public final class DioramaScreenshotAddon implements DioramaAddon {
         hitFrame = System.nanoTime();
     }
 
-    public static void addHit(Screenshot screenshot, float x, float y, float half) {
-        HITS.add(new Hit(screenshot, x, y, half));
+    public static void addHit(Screenshot screenshot, int left, int top, int right, int bottom) {
+        if (left < right && top < bottom) {
+            HITS.add(new Hit(screenshot, left, top, right, bottom));
+        }
     }
 
-    public static boolean openAt(Screen screen, double x, double y) {
+    public static Screenshot hoveredAt(Screen screen, double x, double y) {
         if (screen != hitScreen || publishedAlbum == null || publishedAlbum != GeotaggedScreenshots.ALBUM
                 || System.nanoTime() - hitFrame > 1_000_000_000L) {
-            return false;
+            return null;
         }
 
         for (int index = HITS.size() - 1; index >= 0; index--) {
             Hit hit = HITS.get(index);
-            if (Math.abs(x - hit.x()) <= hit.half() && Math.abs(y - hit.y()) <= hit.half()) {
+            if (x >= hit.left() && x < hit.right() && y >= hit.top() && y < hit.bottom()) {
                 Screenshot screenshot = hit.screenshot();
-                ScreenshotMetadata.Entry entry = screenshot.entry();
-                if (publishedAlbum.getScreenshot(entry.name()) != screenshot.image()) {
-                    return false;
+                if (publishedAlbum.getScreenshot(screenshot.entry().name()) == screenshot.image()) {
+                    return screenshot;
                 }
-                Minecraft.getInstance().gui.setScreen(new ScreenshotView(screenshot.image(), new Vec3(entry.x(), entry.y(), entry.z()), screen));
-                HITS.clear();
-                return true;
             }
         }
-        return false;
+        return null;
+    }
+
+    public static boolean openAt(Screen screen, double x, double y) {
+        Screenshot screenshot = hoveredAt(screen, x, y);
+        if (screenshot == null) {
+            return false;
+        }
+
+        ScreenshotMetadata.Entry entry = screenshot.entry();
+        Minecraft.getInstance().gui.setScreen(new ScreenshotView(screenshot.image(), new Vec3(entry.x(), entry.y(), entry.z()), screen));
+        HITS.clear();
+        LogUtils.getLogger().debug("Opened Diorama screenshot {}", entry.name());
+        return true;
     }
 
     public record Screenshot(ScreenshotMetadata.Entry entry, GeotaggedScreenshot image) {
     }
 
-    private record Hit(Screenshot screenshot, float x, float y, float half) {
+    private record Hit(Screenshot screenshot, int left, int top, int right, int bottom) {
     }
 }
