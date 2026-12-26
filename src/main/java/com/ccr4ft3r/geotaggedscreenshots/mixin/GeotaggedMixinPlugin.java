@@ -28,7 +28,7 @@ public class GeotaggedMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.contains(".diorama.")) {
             var diorama = LoadingModList.get().getModFileById("diorama");
             return diorama != null && DioramaRendererCompatibility.check(diorama.getFile().getContents()::openFile,
-                    mixinClassName.endsWith(".MapScreenMixin"));
+                    (mixinClassName.endsWith(".MapScreenMixin") || mixinClassName.endsWith(".DioramaMouseHandlerMixin")));
         }
 
         if (mixinClassName.contains(".journey.")) {
