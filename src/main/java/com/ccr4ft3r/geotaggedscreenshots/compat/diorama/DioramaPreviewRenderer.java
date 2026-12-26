@@ -22,7 +22,7 @@ public final class DioramaPreviewRenderer {
 
     public void begin(Object view, boolean fullscreen) {
         previews.clear();
-        Screen screen = Minecraft.getInstance().screen;
+        Screen screen = Minecraft.getInstance().gui.screen();
         collectHits = fullscreen && screen != null && screen.getClass().getName().equals("dev.diorama.MapScreen");
         if (collectHits) {
             DioramaScreenshotAddon.beginHits(screen);

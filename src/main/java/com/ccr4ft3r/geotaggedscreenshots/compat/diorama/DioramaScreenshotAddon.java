@@ -167,7 +167,7 @@ public final class DioramaScreenshotAddon implements DioramaAddon {
                 if (publishedAlbum.getScreenshot(entry.name()) != screenshot.image()) {
                     return false;
                 }
-                Minecraft.getInstance().setScreen(new ScreenshotView(screenshot.image(), new Vec3(entry.x(), entry.y(), entry.z()), screen));
+                Minecraft.getInstance().gui.setScreen(new ScreenshotView(screenshot.image(), new Vec3(entry.x(), entry.y(), entry.z()), screen));
                 HITS.clear();
                 return true;
             }
