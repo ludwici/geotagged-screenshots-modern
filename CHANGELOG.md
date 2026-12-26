@@ -1,2 +1,3 @@
-- Xaero's Minimap and Xaero's World Map are now optional dependencies.
-- Added JourneyMap support for geotagged screenshot markers and previews.
+- Added support for Diorama.
+- Improved screenshot previews in Diorama: smaller thumbnails without black bars and names shown only on hover.
+- Fixed opening screenshots with a left click in Diorama on Minecraft 26.3.
