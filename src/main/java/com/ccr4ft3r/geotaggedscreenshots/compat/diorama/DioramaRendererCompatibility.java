@@ -14,10 +14,10 @@ public final class DioramaRendererCompatibility {
     private static final String OVERLAY = "dev/diorama/render/AddonOverlay";
     private static final String VIEW = "dev/diorama/render/MapViewport$View";
     private static final String MAP = "dev/diorama/MapScreen";
-    private static final String WAYPOINTS = "dev/diorama/waypoint/WaypointOverlay";
+    private static final String DRAW_MODE = "dev/diorama/drawing/DrawMode";
     private static final String DRAW = "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;L" + VIEW + ";Ldev/diorama/api/DimensionId;Z)V";
     private static final String MARKER = "(L" + OVERLAY + "$Quads;Ldev/diorama/api/Marker;IFFFD)V";
-    private static final String UNDER = "(Ljava/util/List;DD)L" + WAYPOINTS + "$Pin;";
+    private static final String CLICK = "(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z";
 
     private DioramaRendererCompatibility() {
     }
@@ -33,7 +33,7 @@ public final class DioramaRendererCompatibility {
                     && hasMethod(view, "width", "()I")
                     && hasMethod(view, "height", "()I");
 
-            if (rendering && (!click || invokes(read(source, MAP), "released", "(DDI)Z", WAYPOINTS, "under", UNDER))) {
+            if (rendering && (!click || hasClickHooks(source))) {
                 return true;
             }
         } catch (IOException | RuntimeException exception) {
@@ -43,6 +43,15 @@ public final class DioramaRendererCompatibility {
 
         LoggerFactory.getLogger(DioramaRendererCompatibility.class).warn("Diorama rendering hooks changed; location markers remain available");
         return false;
+    }
+
+    private static boolean hasClickHooks(ClassSource source) throws IOException {
+        ClassNode map = read(source, MAP);
+        return hasMethod(map, "mouseClicked", CLICK)
+                && hasMethod(map, "overControls", "(DD)Z")
+                && hasMethod(map, "menu", "()Ldev/diorama/MapMenu;")
+                && hasMethod(map, "drawMode", "()L" + DRAW_MODE + ";")
+                && hasMethod(read(source, DRAW_MODE), "active", "()Z");
     }
 
     private static ClassNode read(ClassSource source, String name) throws IOException {
