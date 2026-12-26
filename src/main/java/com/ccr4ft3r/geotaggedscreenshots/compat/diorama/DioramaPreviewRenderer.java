@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 public final class DioramaPreviewRenderer {
+    public static final int PREVIEW_SIZE = 18;
     private final List<Preview> previews = new ArrayList<>();
     private boolean collectHits;
     private int[] bounds;
@@ -30,34 +31,38 @@ public final class DioramaPreviewRenderer {
         bounds = DioramaScreenshotAddon.hasScreenshots() ? ViewBounds.read(view) : null;
     }
 
-    public void capture(Marker marker, float x, float y, float half) {
+    public boolean capture(Marker marker, float x, float y) {
         if (bounds == null) {
-            return;
+            return false;
         }
 
         DioramaScreenshotAddon.Screenshot screenshot = DioramaScreenshotAddon.screenshot(marker);
         if (screenshot == null) {
-            return;
-        }
-        if (collectHits) {
-            DioramaScreenshotAddon.addHit(screenshot, x, y, half);
+            return false;
         }
 
         CompletableFuture<NativeImage> future = screenshot.image().getImageFuture(ImageType.THUMBNAIL);
-        if (future == null || !future.isDone() || future.isCompletedExceptionally()) {
-            return;
+        if (future == null || !future.isDone() || future.isCompletedExceptionally() || future.isCancelled()) {
+            return false;
         }
 
         NativeImage image = future.getNow(null);
         ResourceLocation texture = screenshot.image().getId(ImageType.THUMBNAIL);
         if (image == null || texture == null) {
-            return;
+            return false;
         }
 
-        int size = Math.max(1, (int) (half * 2));
-        int width = Math.max(1, (int) (size * Math.min(1.0, (double) image.getWidth() / image.getHeight())));
-        int height = Math.max(1, (int) (size * Math.min(1.0, (double) image.getHeight() / image.getWidth())));
-        previews.add(new Preview(texture, image.getWidth(), image.getHeight(), Math.round(x), Math.round(y), size, width, height));
+        int longestSide = Math.max(image.getWidth(), image.getHeight());
+        int width = Math.max(1, Math.round(PREVIEW_SIZE * (float) image.getWidth() / longestSide));
+        int height = Math.max(1, Math.round(PREVIEW_SIZE * (float) image.getHeight() / longestSide));
+        int left = Math.round(x) - width / 2;
+        int top = Math.round(y) - height / 2;
+        previews.add(new Preview(texture, image.getWidth(), image.getHeight(), left, top, width, height));
+        if (collectHits) {
+            DioramaScreenshotAddon.addHit(screenshot, Math.max(left, bounds[0]), Math.max(top, bounds[1]),
+                    Math.min(left + width, bounds[2]), Math.min(top + height, bounds[3]));
+        }
+        return true;
     }
 
     public void render(GuiGraphics graphics) {
@@ -70,11 +75,8 @@ public final class DioramaPreviewRenderer {
         graphics.enableScissor(bounds[0], bounds[1], bounds[2], bounds[3]);
         try {
             for (Preview preview : previews) {
-                int left = preview.x() - preview.size() / 2;
-                int top = preview.y() - preview.size() / 2;
-                graphics.fill(left, top, left + preview.size(), top + preview.size(), 0xFF141820);
                 RenderUtil.renderImage(graphics, preview.texture(), preview.imageWidth(), preview.imageHeight(),
-                        preview.width(), preview.height(), preview.x() - preview.width() / 2, preview.y() - preview.height() / 2);
+                        preview.width(), preview.height(), preview.left(), preview.top());
             }
             graphics.flush();
         } finally {
@@ -83,7 +85,7 @@ public final class DioramaPreviewRenderer {
         }
     }
 
-    private record Preview(ResourceLocation texture, int imageWidth, int imageHeight, int x, int y, int size, int width, int height) {
+    private record Preview(ResourceLocation texture, int imageWidth, int imageHeight, int left, int top, int width, int height) {
     }
 
     private static final class ViewBounds {
