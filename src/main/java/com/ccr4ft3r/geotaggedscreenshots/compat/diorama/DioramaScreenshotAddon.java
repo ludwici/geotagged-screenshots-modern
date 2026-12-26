@@ -33,7 +33,6 @@ public final class DioramaScreenshotAddon implements DioramaAddon {
     private static WorldScreenshotAlbum publishedAlbum;
     private static Screen hitScreen;
     private static long hitFrame;
-    private static PendingOpen pendingOpen;
     private final List<MapLayer> layers = new ArrayList<>();
     private DioramaApi api;
     private WorldId shownWorld;
@@ -42,7 +41,6 @@ public final class DioramaScreenshotAddon implements DioramaAddon {
     @Override
     public void onReady(DioramaApi api) {
         this.api = api;
-        LogUtils.getLogger().info("Geotagged Diorama mouse diagnostic build active");
         GeotaggedScreenshots.setDioramaRefresh(() -> dirty = true);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> tick());
     }
@@ -57,7 +55,6 @@ public final class DioramaScreenshotAddon implements DioramaAddon {
             return;
         }
 
-        finishPendingOpen();
         if (!dirty && world.equals(shownWorld) && album == publishedAlbum) {
             return;
         }
@@ -74,7 +71,6 @@ public final class DioramaScreenshotAddon implements DioramaAddon {
         SCREENSHOTS.clear();
         HITS.clear();
         hitScreen = null;
-        pendingOpen = null;
         for (MapLayer layer : layers) {
             layer.close();
         }
@@ -173,62 +169,17 @@ public final class DioramaScreenshotAddon implements DioramaAddon {
         return null;
     }
 
-    public static boolean queueOpenAt(Screen screen, double x, double y) {
+    public static boolean openAt(Screen screen, double x, double y) {
         Screenshot screenshot = hoveredAt(screen, x, y);
-        LogUtils.getLogger().info("Geotagged Diorama click: x={}, y={}, hits={}, hitScreenMatches={}, ageMs={}, found={}",
-                x, y, HITS.size(), hitScreen == screen, (System.nanoTime() - hitFrame) / 1_000_000L, screenshot != null);
         if (screenshot == null) {
             return false;
         }
 
-        try {
-            if (!(screen instanceof DioramaMapAccess access)) {
-                LogUtils.getLogger().warn("Geotagged Diorama map access unavailable");
-                return false;
-            }
-            if (access.geotagged$overControls(x, y) || screen.getClass().getMethod("menu").invoke(screen) != null) {
-                LogUtils.getLogger().info("Geotagged Diorama click blocked by map controls or menu");
-                return false;
-            }
-
-            Object drawMode = screen.getClass().getMethod("drawMode").invoke(screen);
-            if (!Boolean.FALSE.equals(drawMode.getClass().getMethod("active").invoke(drawMode))) {
-                LogUtils.getLogger().info("Geotagged Diorama click blocked by drawing mode");
-                return false;
-            }
-        } catch (ReflectiveOperationException | RuntimeException exception) {
-            LogUtils.getLogger().warn("Geotagged Diorama could not inspect click context", exception);
-            return false;
-        }
-
-        pendingOpen = new PendingOpen(screen, screenshot);
-        LogUtils.getLogger().info("Geotagged Diorama queued screenshot {}", screenshot.entry().name());
-        return true;
-    }
-
-    private static void finishPendingOpen() {
-        PendingOpen pending = pendingOpen;
-        pendingOpen = null;
-        if (pending == null) {
-            return;
-        }
-
-        Minecraft minecraft = Minecraft.getInstance();
-        Screenshot screenshot = pending.screenshot();
-        if (minecraft.gui.screen() != pending.screen() || publishedAlbum == null
-                || publishedAlbum != GeotaggedScreenshots.ALBUM
-                || publishedAlbum.getScreenshot(screenshot.entry().name()) != screenshot.image()) {
-            LogUtils.getLogger().info("Geotagged Diorama queued click discarded because the map or album changed");
-            return;
-        }
-
         ScreenshotMetadata.Entry entry = screenshot.entry();
-        minecraft.gui.setScreen(new ScreenshotView(screenshot.image(), new Vec3(entry.x(), entry.y(), entry.z()), pending.screen()));
+        Minecraft.getInstance().gui.setScreen(new ScreenshotView(screenshot.image(), new Vec3(entry.x(), entry.y(), entry.z()), screen));
         HITS.clear();
-        LogUtils.getLogger().info("Geotagged Diorama opened screen: {}", minecraft.gui.screen());
-    }
-
-    private record PendingOpen(Screen screen, Screenshot screenshot) {
+        LogUtils.getLogger().debug("Opened Diorama screenshot {}", entry.name());
+        return true;
     }
 
     public record Screenshot(ScreenshotMetadata.Entry entry, GeotaggedScreenshot image) {
