@@ -1,1 +1,2 @@
-- Fixed an issue with Xaero's maps when exiting the game.
+- Added support for Diorama.
+- Improved screenshot previews in Diorama: smaller thumbnails without black bars and names shown only on hover.
