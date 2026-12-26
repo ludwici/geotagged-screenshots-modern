@@ -2,6 +2,7 @@ package com.ccr4ft3r.geotaggedscreenshots.mixin;
 
 import net.fabricmc.loader.api.FabricLoader;
 
+import com.ccr4ft3r.geotaggedscreenshots.compat.diorama.DioramaRendererCompatibility;
 import com.ccr4ft3r.geotaggedscreenshots.compat.journey.JourneyRendererCompatibility;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -25,6 +26,14 @@ public class GeotaggedMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.contains(".diorama.")) {
+            boolean click = mixinClassName.endsWith(".MapScreenMixin");
+            return FabricLoader.getInstance().getModContainer("diorama").map(mod -> DioramaRendererCompatibility.check(path -> {
+                var resource = mod.findPath(path);
+                return resource.isPresent() ? Files.newInputStream(resource.get()) : null;
+            }, click)).orElse(false);
+        }
+
         if (mixinClassName.contains(".journey.")) {
             if (journeyRendererCompatible == null) {
                 var journeyMap = FabricLoader.getInstance().getModContainer("journeymap");

@@ -12,6 +12,11 @@ base {
 }
 
 repositories {
+    maven {
+        name = "Diorama"
+        url = "https://sunkenintime.github.io/diorama/maven"
+        content { includeGroup "dev.diorama" }
+    }
     maven { url = 'https://maven.blamejared.com' }
     maven {
         name = "Xaero's Maven"
@@ -21,6 +26,7 @@ repositories {
 }
 
 dependencies {
+    compileOnly "dev.diorama:diorama-api:1.0.0-alpha.2"
     minecraft "com.mojang:minecraft:${minecraft_version}"
 
     implementation "net.fabricmc:fabric-loader:${loader_version}"
@@ -80,5 +86,6 @@ publishMods {
         optional("xaeros-minimap")
         optional("xaeros-world-map")
         optional("journeymap")
+        optional("diorama")
     }
 }
