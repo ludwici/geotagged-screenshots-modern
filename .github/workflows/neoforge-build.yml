@@ -32,3 +32,8 @@ jobs:
           name: geotagged-screenshots-modern-26.2-neoforge
           path: build/libs/*.jar
           if-no-files-found: error
+      - name: Publish Geotagged 1.3.0 on CurseForge
+        if: success() && github.event_name == 'push' && github.event.head_commit.message == 'Release Geotagged 1.3.0 for Minecraft 26.2'
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: gradle publishMods --no-daemon --stacktrace
