@@ -14,6 +14,11 @@ base {
 
 repositories {
     maven {
+        name = "Diorama"
+        url = "https://sunkenintime.github.io/diorama/maven"
+        content { includeGroup "dev.diorama" }
+    }
+    maven {
         name = "Xaero's Maven"
         url = 'https://chocolateminecraft.com/maven'
     }
@@ -44,6 +49,7 @@ neoForge {
 }
 
 dependencies {
+    compileOnly "dev.diorama:diorama-api:1.0.0-alpha.2"
     compileOnly "xaero.map:xaeroworldmap-neoforge-$rootProject.xaero_map_version"
     compileOnly "xaero.minimap:xaerominimap-neoforge-$rootProject.xaero_minimap_version"
 
@@ -107,5 +113,6 @@ publishMods {
         optional("xaeros-minimap")
         optional("xaeros-world-map")
         optional("journeymap")
+        optional("diorama")
     }
 }

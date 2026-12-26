@@ -50,3 +50,10 @@ type="optional"
 versionRange="[1.21.1-6.0.0,)"
 ordering="NONE"
 side="CLIENT"
+
+[[dependencies.${mod_id}]]
+modId="diorama"
+type="optional"
+versionRange="[0,)"
+ordering="NONE"
+side="CLIENT"
