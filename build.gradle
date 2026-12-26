@@ -12,6 +12,11 @@ base {
 }
 
 repositories {
+    maven {
+        name = "Diorama"
+        url = "https://sunkenintime.github.io/diorama/maven"
+        content { includeGroup "dev.diorama" }
+    }
     maven { url = 'https://maven.blamejared.com' }
     maven {
         name = "Xaero's Maven"
@@ -21,6 +26,7 @@ repositories {
 }
 
 dependencies {
+    compileOnly "dev.diorama:diorama-api:1.0.0-alpha.2"
     minecraft "com.mojang:minecraft:${minecraft_version}"
 
     implementation "net.fabricmc:fabric-loader:${loader_version}"
@@ -75,12 +81,14 @@ publishMods {
     curseforge {
         projectId = "1787408"
         accessToken = providers.environmentVariable("CURSEFORGE_TOKEN").orElse(providers.gradleProperty("CURSEFORGE_TOKEN"))
-        minecraftVersions.add(project.minecraft_version)
+        minecraftVersions.add("26.4")
+        minecraftVersions.add("26.4.1")
         client = true
         server = false
         requires("fabric-api")
         optional("xaeros-minimap")
         optional("xaeros-world-map")
         optional("journeymap")
+        optional("diorama")
     }
 }

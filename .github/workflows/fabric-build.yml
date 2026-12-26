@@ -11,6 +11,15 @@ on:
 
 jobs:
   build:
+    name: Minecraft ${{ matrix.minecraft }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - minecraft: '26.4'
+            gradle_args: ''
+          - minecraft: '26.4.1'
+            gradle_args: '-Pminecraft_version=26.4.1'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -24,9 +33,9 @@ jobs:
         with:
           gradle-version: '9.8.2'
       - name: Build Fabric mod and run tests
-        run: gradle clean build --no-daemon --stacktrace
+        run: gradle clean build --no-daemon --stacktrace ${{ matrix.gradle_args }}
       - name: Upload Fabric JAR
-        if: success()
+        if: success() && matrix.minecraft == '26.4'
         uses: actions/upload-artifact@v4
         with:
           name: geotagged-screenshots-modern-26.4-fabric
