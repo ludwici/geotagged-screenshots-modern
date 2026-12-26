@@ -17,7 +17,6 @@ public final class DioramaRendererCompatibility {
     private static final String DRAW_MODE = "dev/diorama/drawing/DrawMode";
     private static final String DRAW = "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;L" + VIEW + ";Ldev/diorama/api/DimensionId;Z)V";
     private static final String MARKER = "(L" + OVERLAY + "$Quads;Ldev/diorama/api/Marker;IFFFD)V";
-    private static final String CLICK = "(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z";
 
     private DioramaRendererCompatibility() {
     }
@@ -47,8 +46,7 @@ public final class DioramaRendererCompatibility {
 
     private static boolean hasClickHooks(ClassSource source) throws IOException {
         ClassNode map = read(source, MAP);
-        return hasMethod(map, "mouseClicked", CLICK)
-                && hasMethod(map, "overControls", "(DD)Z")
+        return hasMethod(map, "overControls", "(DD)Z")
                 && hasMethod(map, "menu", "()Ldev/diorama/MapMenu;")
                 && hasMethod(map, "drawMode", "()L" + DRAW_MODE + ";")
                 && hasMethod(read(source, DRAW_MODE), "active", "()Z");

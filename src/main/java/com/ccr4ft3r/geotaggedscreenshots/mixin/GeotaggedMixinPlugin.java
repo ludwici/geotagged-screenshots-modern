@@ -27,7 +27,7 @@ public class GeotaggedMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.contains(".diorama.")) {
-            boolean click = mixinClassName.endsWith(".MapScreenMixin");
+            boolean click = (mixinClassName.endsWith(".MapScreenMixin") || mixinClassName.endsWith(".DioramaMouseHandlerMixin"));
             return FabricLoader.getInstance().getModContainer("diorama").map(mod -> DioramaRendererCompatibility.check(path -> {
                 var resource = mod.findPath(path);
                 return resource.isPresent() ? Files.newInputStream(resource.get()) : null;

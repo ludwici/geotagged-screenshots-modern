@@ -12,7 +12,8 @@
     "journey.JourneyMiniMapMixin",
     "journey.JourneyDrawUtilMixin",
     "diorama.AddonOverlayMixin",
-    "diorama.MapScreenMixin"
+    "diorama.MapScreenMixin",
+    "diorama.DioramaMouseHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
