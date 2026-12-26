@@ -1,1 +1,3 @@
-Ported to 26.4
+- Added support for Diorama.
+- Improved screenshot previews in Diorama: smaller thumbnails without black bars and names shown only on hover.
+- Fixed opening screenshots with a left click in Diorama on Minecraft 26.4 and 26.4.1.
