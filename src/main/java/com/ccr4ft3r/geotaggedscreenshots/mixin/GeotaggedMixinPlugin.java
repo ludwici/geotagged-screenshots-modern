@@ -2,6 +2,7 @@ package com.ccr4ft3r.geotaggedscreenshots.mixin;
 
 import net.neoforged.fml.loading.FMLLoader;
 
+import com.ccr4ft3r.geotaggedscreenshots.compat.diorama.DioramaRendererCompatibility;
 import com.ccr4ft3r.geotaggedscreenshots.compat.journey.JourneyRendererCompatibility;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -24,6 +25,12 @@ public class GeotaggedMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.contains(".diorama.")) {
+            var diorama = LoadingModList.get().getModFileById("diorama");
+            return diorama != null && DioramaRendererCompatibility.check(diorama.getFile().getContents()::openFile,
+                    mixinClassName.endsWith(".MapScreenMixin"));
+        }
+
         if (mixinClassName.contains(".journey.")) {
             if (journeyRendererCompatible == null) {
                 var journeyMap = FMLLoader.getCurrent().getLoadingModList().getModFileById("journeymap");
