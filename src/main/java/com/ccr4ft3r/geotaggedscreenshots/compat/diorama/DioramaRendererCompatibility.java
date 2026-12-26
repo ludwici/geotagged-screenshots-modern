@@ -17,6 +17,8 @@ public final class DioramaRendererCompatibility {
     private static final String WAYPOINTS = "dev/diorama/waypoint/WaypointOverlay";
     private static final String DRAW = "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;L" + VIEW + ";Ldev/diorama/api/DimensionId;Z)V";
     private static final String MARKER = "(L" + OVERLAY + "$Quads;Ldev/diorama/api/Marker;IFFFD)V";
+    private static final String MOUSE_RELEASED = "(Lnet/minecraft/client/input/MouseButtonEvent;)Z";
+    private static final String RELEASE = "(DDI)Z";
     private static final String UNDER = "(Ljava/util/List;DD)L" + WAYPOINTS + "$Pin;";
 
     private DioramaRendererCompatibility() {
@@ -33,7 +35,7 @@ public final class DioramaRendererCompatibility {
                     && hasMethod(view, "width", "()I")
                     && hasMethod(view, "height", "()I");
 
-            if (rendering && (!click || invokes(read(source, MAP), "released", "(DDI)Z", WAYPOINTS, "under", UNDER))) {
+            if (rendering && (!click || hasClickHooks(read(source, MAP)))) {
                 return true;
             }
         } catch (IOException | RuntimeException exception) {
@@ -43,6 +45,13 @@ public final class DioramaRendererCompatibility {
 
         LoggerFactory.getLogger(DioramaRendererCompatibility.class).warn("Diorama rendering hooks changed; location markers remain available");
         return false;
+    }
+
+    static boolean hasClickHooks(ClassNode map) {
+        return hasMethod(map, "spotTooltip", "(II)Ljava/util/List;")
+                && hasMethod(map, "overControls", "(DD)Z")
+                && invokes(map, "mouseReleased", MOUSE_RELEASED, MAP, "released", RELEASE)
+                && invokes(map, "released", RELEASE, WAYPOINTS, "under", UNDER);
     }
 
     private static ClassNode read(ClassSource source, String name) throws IOException {
