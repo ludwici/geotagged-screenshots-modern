@@ -27,6 +27,7 @@ public class GeotaggedScreenshots implements ClientModInitializer {
     public static final ScreenshotTasks SCREENSHOT_TASKS = new ScreenshotTasks();
     public static WorldScreenshotAlbum ALBUM;
     private static Runnable journeyRefresh;
+    private static Runnable dioramaRefresh;
     private static boolean xaeroSynchronized;
     private static int xaeroRetryTicks;
     private static final java.util.Set<String> nonScreenshotWaypoints = new java.util.HashSet<>();
@@ -61,9 +62,7 @@ public class GeotaggedScreenshots implements ClientModInitializer {
         xaeroSynchronized = XaeroWaypointUtil.loadExistingWaypoints();
         if (xaeroSynchronized) {
             regenerateMissingThumbnails();
-            if (journeyRefresh != null) {
-                journeyRefresh.run();
-            }
+            refreshMaps();
         }
     }
 
@@ -117,15 +116,26 @@ public class GeotaggedScreenshots implements ClientModInitializer {
         ALBUM.add(screenshot);
         ScreenshotMetadata.importWaypoint(name, new Vec3(x, y, z), minecraft.level.dimension());
         regenerateMissingThumbnails();
-        if (journeyRefresh != null) {
-            journeyRefresh.run();
-        }
+        refreshMaps();
 
         return screenshot;
     }
 
     public static void setJourneyRefresh(Runnable callback) {
         journeyRefresh = callback;
+    }
+
+    public static void setDioramaRefresh(Runnable callback) {
+        dioramaRefresh = callback;
+    }
+
+    private static void refreshMaps() {
+        if (journeyRefresh != null) {
+            journeyRefresh.run();
+        }
+        if (dioramaRefresh != null) {
+            dioramaRefresh.run();
+        }
     }
 
     private static boolean loadAlbum(String worldId) {
@@ -166,9 +176,7 @@ public class GeotaggedScreenshots implements ClientModInitializer {
             regenerateMissingThumbnails();
         }
 
-        if (journeyRefresh != null) {
-            journeyRefresh.run();
-        }
+        refreshMaps();
     }
 
     public static void recordScreenshot(File screenshotFile, File thumbnailFile) {
@@ -196,9 +204,7 @@ public class GeotaggedScreenshots implements ClientModInitializer {
             XaeroWaypointUtil.loadExistingWaypoints();
         }
 
-        if (journeyRefresh != null) {
-            journeyRefresh.run();
-        }
+        refreshMaps();
     }
 
     private static void regenerateMissingThumbnails() {

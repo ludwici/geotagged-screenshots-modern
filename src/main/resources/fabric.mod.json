@@ -3,7 +3,7 @@
   "id": "geotagged_screenshots_modern",
   "version": "${version}",
   "name": "Geotagged Screenshots Modern",
-  "description": "Creates screenshot markers and previews in Xaero's maps and JourneyMap",
+  "description": "Creates screenshot markers and previews in Xaero's maps, JourneyMap and Diorama",
   "authors": [
     "ludwici"
   ],
@@ -21,6 +21,9 @@
     ],
     "journeymap": [
       "com.ccr4ft3r.geotaggedscreenshots.compat.journey.GeotaggedJourneyPlugin"
+    ],
+    "diorama": [
+      "com.ccr4ft3r.geotaggedscreenshots.compat.diorama.DioramaScreenshotAddon"
     ]
   },
   "mixins": [
@@ -35,6 +38,7 @@
   "suggests": {
     "xaeroworldmap": ">=1.44.2",
     "xaerominimap": ">=26.4.2",
-    "journeymap": "*"
+    "journeymap": "*",
+    "diorama": "*"
   }
 }

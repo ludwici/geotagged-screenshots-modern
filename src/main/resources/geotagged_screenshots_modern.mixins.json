@@ -10,7 +10,9 @@
     "ScreenshotMixin",
     "xaero.WaypointRendererMixin",
     "xaero.WaypointReaderMixin",
-    "xaero.WaypointMapRendererMixin"
+    "xaero.WaypointMapRendererMixin",
+    "diorama.AddonOverlayMixin",
+    "diorama.MapScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1
