@@ -11,7 +11,9 @@
     "xaero.WaypointMapRendererMixin",
     "xaero.GuiMapClickMixin",
     "journey.JourneyMiniMapMixin",
-    "journey.JourneyDrawUtilMixin"
+    "journey.JourneyDrawUtilMixin",
+    "diorama.AddonOverlayMixin",
+    "diorama.MapScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1
