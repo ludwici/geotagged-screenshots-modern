@@ -10,7 +10,7 @@ Originally created by **[CCr4ft3r](https://github.com/CCr4ft3r/geotagged-screens
 
 ## About
 
-Minecraft usually saves screenshots as files without an easy way to find the location where they were taken. Geotagged Screenshots links your screenshots to their locations in **JourneyMap** and **Xaero's World Map / Minimap**, letting you revisit memorable places. Both map integrations are optional.
+Minecraft usually saves screenshots as files without an easy way to find the location where they were taken. Geotagged Screenshots links your screenshots to their locations in **JourneyMap**, **Xaero's World Map / Minimap** and **Diorama**, letting you revisit memorable places. All map integrations are optional.
 
 ![Screenshot preview](https://i.imgur.com/KabmXSc.png)
 
@@ -19,7 +19,7 @@ Minecraft usually saves screenshots as files without an easy way to find the loc
 - Save screenshots in PNG or JPEG format.
 - Temporarily hide the HUD when taking screenshots and restore your previous F1 state.
 - Automatically create screenshot waypoints in Xaero's maps.
-- Display screenshot thumbnails on Xaero's maps and JourneyMap.
+- Display screenshot thumbnails on Xaero's maps, JourneyMap and Diorama.
 - Save screenshot coordinates independently of the installed map mod.
 - Open full-size screenshots by clicking their waypoints on the world map.
 - Regenerate missing thumbnails from the original screenshots.
@@ -33,7 +33,7 @@ Settings are stored in the Minecraft `config` directory in `geotagged_screenshot
 
 **I can't see my screenshots on the world map. What should I check?**
 
-Make sure screenshot waypoints are enabled and the `Geotagged Screenshots` waypoint set is selected in Xaero's map. JourneyMap markers are rebuilt from the location index in `screenshots/geotagged_locations/`. Existing Xaero screenshot waypoints are imported while Xaero is installed.
+Make sure screenshot waypoints are enabled and the `Geotagged Screenshots` waypoint set is selected in Xaero's map. JourneyMap and Diorama markers are rebuilt from the location index in `screenshots/geotagged_locations/`. Existing Xaero screenshot waypoints are imported while Xaero is installed.
 
 **Can I include Geotagged Screenshots in my modpack?**
 
