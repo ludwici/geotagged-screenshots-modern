@@ -2,6 +2,7 @@ package com.ccr4ft3r.geotaggedscreenshots;
 
 import com.ccr4ft3r.geotaggedscreenshots.capture.ScreenshotCapture;
 import com.ccr4ft3r.geotaggedscreenshots.compat.MapCompat;
+import com.ccr4ft3r.geotaggedscreenshots.compat.ftb.FtbScreenshotMarkers;
 import com.ccr4ft3r.geotaggedscreenshots.config.ClientConfig;
 import com.ccr4ft3r.geotaggedscreenshots.container.GeotaggedScreenshot;
 import com.ccr4ft3r.geotaggedscreenshots.container.ImageType;
@@ -39,10 +40,14 @@ public class GeotaggedScreenshots {
     private static ClientLevel activeLevel;
     private static Runnable journeyRefresh;
     private static Runnable dioramaRefresh;
+    private static Runnable ftbRefresh;
     private static final Set<GeotaggedScreenshot> regenerating = new HashSet<>();
 
     public GeotaggedScreenshots(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.CONFIG, ModConstants.MODID + "-client.toml");
+        if (MapCompat.hasFtbChunks()) {
+            FtbScreenshotMarkers.register();
+        }
         NeoForge.EVENT_BUS.addListener(GeotaggedScreenshots::onScreenOpening);
         NeoForge.EVENT_BUS.addListener(GameShuttingDownEvent.class, event -> stopScreenshotTasks());
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, GeotaggedScreenshots::onClientTick);
@@ -83,6 +88,9 @@ public class GeotaggedScreenshots {
         if (ALBUM != null) {
             ALBUM.getScreenshots().forEach(GeotaggedScreenshot::close);
             ALBUM = null;
+            if (ftbRefresh != null) {
+                ftbRefresh.run();
+            }
         }
 
         activeLevel = null;
@@ -100,11 +108,18 @@ public class GeotaggedScreenshots {
         dioramaRefresh = callback;
     }
 
+    public static void setFtbRefresh(Runnable callback) {
+        ftbRefresh = callback;
+    }
+
     private static void refreshMaps() {
         if (dioramaRefresh != null) {
             dioramaRefresh.run();
         }
         refreshJourneyMap();
+        if (ftbRefresh != null) {
+            ftbRefresh.run();
+        }
     }
 
     private static void refreshJourneyMap() {

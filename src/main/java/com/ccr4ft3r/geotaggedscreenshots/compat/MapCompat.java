@@ -10,6 +10,10 @@ public final class MapCompat {
         return isLoaded("xaeroworldmap") && isLoaded("xaerominimap");
     }
 
+    public static boolean hasFtbChunks() {
+        return isLoaded("ftbchunks") && isLoaded("ftblibrary");
+    }
+
     private static boolean isLoaded(String id) {
         return ModList.get().isLoaded(id);
     }
