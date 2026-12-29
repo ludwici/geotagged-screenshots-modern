@@ -1,6 +1,7 @@
 package com.ccr4ft3r.geotaggedscreenshots;
 
 import com.ccr4ft3r.geotaggedscreenshots.compat.MapCompat;
+import com.ccr4ft3r.geotaggedscreenshots.compat.ftb.FtbScreenshotMarkers;
 import com.ccr4ft3r.geotaggedscreenshots.config.ClientConfig;
 import com.ccr4ft3r.geotaggedscreenshots.container.GeotaggedScreenshot;
 import com.ccr4ft3r.geotaggedscreenshots.container.ImageType;
@@ -28,6 +29,7 @@ public class GeotaggedScreenshots implements ClientModInitializer {
     public static WorldScreenshotAlbum ALBUM;
     private static Runnable journeyRefresh;
     private static Runnable dioramaRefresh;
+    private static Runnable ftbRefresh;
     private static boolean xaeroSynchronized;
     private static int xaeroRetryTicks;
     private static final java.util.Set<String> nonScreenshotWaypoints = new java.util.HashSet<>();
@@ -35,6 +37,9 @@ public class GeotaggedScreenshots implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientConfig.load();
+        if (MapCompat.hasFtbChunks()) {
+            FtbScreenshotMarkers.register();
+        }
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> stopScreenshotTasks());
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(GeotaggedScreenshots::load));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> closeAlbum());
@@ -74,6 +79,9 @@ public class GeotaggedScreenshots implements ClientModInitializer {
         if (ALBUM != null) {
             ALBUM.getScreenshots().forEach(GeotaggedScreenshot::close);
             ALBUM = null;
+            if (ftbRefresh != null) {
+                ftbRefresh.run();
+            }
         }
 
         nonScreenshotWaypoints.clear();
@@ -129,12 +137,19 @@ public class GeotaggedScreenshots implements ClientModInitializer {
         dioramaRefresh = callback;
     }
 
+    public static void setFtbRefresh(Runnable callback) {
+        ftbRefresh = callback;
+    }
+
     private static void refreshMaps() {
         if (journeyRefresh != null) {
             journeyRefresh.run();
         }
         if (dioramaRefresh != null) {
             dioramaRefresh.run();
+        }
+        if (ftbRefresh != null) {
+            ftbRefresh.run();
         }
     }
 
