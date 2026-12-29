@@ -13,6 +13,11 @@ base {
 
 repositories {
     maven {
+        name = "CurseMaven"
+        url = "https://cursemaven.com"
+        content { includeGroup "curse.maven" }
+    }
+    maven {
         name = "Diorama"
         url = "https://sunkenintime.github.io/diorama/maven"
         content { includeGroup "dev.diorama" }
@@ -27,6 +32,8 @@ repositories {
 
 dependencies {
     compileOnly "dev.diorama:diorama-api:1.0.0-alpha.2"
+    compileOnly "curse.maven:ftb-chunks-fabric-472657:${ftb_chunks_file}"
+    compileOnly "curse.maven:ftb-library-fabric-438495:${ftb_library_file}"
     minecraft "com.mojang:minecraft:${minecraft_version}"
 
     implementation "net.fabricmc:fabric-loader:${loader_version}"
@@ -87,5 +94,6 @@ publishMods {
         optional("xaeros-world-map")
         optional("journeymap")
         optional("diorama")
+        optional("ftb-chunks-fabric")
     }
 }

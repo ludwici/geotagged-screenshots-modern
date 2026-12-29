@@ -1,6 +1,7 @@
 package com.ccr4ft3r.geotaggedscreenshots;
 
 import com.ccr4ft3r.geotaggedscreenshots.compat.MapCompat;
+import com.ccr4ft3r.geotaggedscreenshots.compat.ftb.FtbScreenshotMarkers;
 import com.ccr4ft3r.geotaggedscreenshots.config.ClientConfig;
 import com.ccr4ft3r.geotaggedscreenshots.container.GeotaggedScreenshot;
 import com.ccr4ft3r.geotaggedscreenshots.container.ImageType;
@@ -32,11 +33,15 @@ public class GeotaggedScreenshots implements ClientModInitializer {
     private static ClientLevel activeLevel;
     private static Runnable journeyRefresh;
     private static Runnable dioramaRefresh;
+    private static Runnable ftbRefresh;
     private static final Set<GeotaggedScreenshot> regenerating = new HashSet<>();
 
     @Override
     public void onInitializeClient() {
         ClientConfig.load();
+        if (MapCompat.hasFtbChunks()) {
+            FtbScreenshotMarkers.register();
+        }
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> stopScreenshotTasks());
         ClientTickEvents.END_CLIENT_TICK.register(GeotaggedScreenshots::onClientTick);
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
@@ -72,6 +77,9 @@ public class GeotaggedScreenshots implements ClientModInitializer {
         if (ALBUM != null) {
             ALBUM.getScreenshots().forEach(GeotaggedScreenshot::close);
             ALBUM = null;
+            if (ftbRefresh != null) {
+                ftbRefresh.run();
+            }
         }
 
         activeLevel = null;
@@ -89,11 +97,18 @@ public class GeotaggedScreenshots implements ClientModInitializer {
         dioramaRefresh = callback;
     }
 
+    public static void setFtbRefresh(Runnable callback) {
+        ftbRefresh = callback;
+    }
+
     private static void refreshMaps() {
         if (dioramaRefresh != null) {
             dioramaRefresh.run();
         }
         refreshJourneyMap();
+        if (ftbRefresh != null) {
+            ftbRefresh.run();
+        }
     }
 
     private static void refreshJourneyMap() {

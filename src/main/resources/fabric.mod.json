@@ -3,7 +3,7 @@
   "id": "geotagged_screenshots_modern",
   "version": "${version}",
   "name": "Geotagged Screenshots Modern",
-  "description": "Creates screenshot markers and previews in Xaero's maps, JourneyMap and Diorama",
+  "description": "Creates screenshot markers and previews in Xaero's maps, JourneyMap, Diorama and FTB Chunks",
   "authors": [
     "ludwici"
   ],
@@ -39,6 +39,7 @@
     "xaeroworldmap": ">=1.47.2",
     "xaerominimap": ">=26.6.2",
     "journeymap": "*",
-    "diorama": "*"
+    "diorama": "*",
+    "ftbchunks": "*"
   }
 }
