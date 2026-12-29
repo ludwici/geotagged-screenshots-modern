@@ -14,6 +14,16 @@ base {
 
 repositories {
     maven {
+        name = "CurseMaven"
+        url = "https://cursemaven.com"
+        content { includeGroup "curse.maven" }
+    }
+    maven {
+        name = "Architectury"
+        url = "https://maven.architectury.dev/"
+        content { includeGroup "dev.architectury" }
+    }
+    maven {
         name = "Diorama"
         url = "https://sunkenintime.github.io/diorama/maven"
         content { includeGroup "dev.diorama" }
@@ -50,6 +60,9 @@ neoForge {
 
 dependencies {
     compileOnly "dev.diorama:diorama-api:1.0.0-alpha.2"
+    compileOnly "curse.maven:ftb-chunks-forge-314906:${ftb_chunks_file}"
+    compileOnly "curse.maven:ftb-library-forge-404465:${ftb_library_file}"
+    compileOnly "dev.architectury:architectury-neoforge:${architectury_api_version}"
     compileOnly "xaero.map:xaeroworldmap-neoforge-$rootProject.xaero_map_version"
     compileOnly "xaero.minimap:xaerominimap-neoforge-$rootProject.xaero_minimap_version"
 
@@ -114,5 +127,6 @@ publishMods {
         optional("xaeros-world-map")
         optional("journeymap")
         optional("diorama")
+        optional("ftb-chunks-forge")
     }
 }

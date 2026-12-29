@@ -10,7 +10,7 @@ Originally created by **[CCr4ft3r](https://github.com/CCr4ft3r/geotagged-screens
 
 ## About
 
-Minecraft usually saves screenshots as files without an easy way to find the location where they were taken. Geotagged Screenshots links your screenshots to their locations in **JourneyMap**, **Xaero's World Map / Minimap** and **Diorama**, letting you revisit memorable places. All map integrations are optional: screenshots are still saved when no supported map mod is installed.
+Minecraft usually saves screenshots as files without an easy way to find the location where they were taken. Geotagged Screenshots links your screenshots to their locations in **JourneyMap**, **Xaero's World Map / Minimap**, **Diorama** and **FTB Chunks**, letting you revisit memorable places. All map integrations are optional: screenshots are still saved when no supported map mod is installed.
 
 ![Screenshot preview](https://i.imgur.com/KabmXSc.png)
 
@@ -19,9 +19,9 @@ Minecraft usually saves screenshots as files without an easy way to find the loc
 - Save screenshots in PNG or JPEG format.
 - Temporarily hide the HUD when taking screenshots and restore your previous F1 state.
 - Automatically create screenshot waypoints in Xaero's maps when both Xaero's Minimap and World Map are installed.
-- Display screenshot thumbnails on Xaero's maps, JourneyMap and Diorama.
+- Display screenshot thumbnails on Xaero's maps, JourneyMap, Diorama and FTB Chunks.
 - Open full-size screenshots by left-clicking a thumbnail on the full-screen map.
-- Persist screenshot positions and dimensions so JourneyMap and Diorama markers are restored after reconnecting.
+- Persist screenshot positions and dimensions so JourneyMap, Diorama and FTB Chunks markers are restored after reconnecting.
 - Regenerate missing thumbnails from the original screenshots.
 - Customize waypoint sets and screenshot-related chat notifications.
 
@@ -33,7 +33,7 @@ Settings are stored in the Minecraft `config` directory in `geotagged_screenshot
 
 **I can't see my screenshots on the world map. What should I check?**
 
-Install JourneyMap, Diorama (0.12.0 or newer), or both Xaero's Minimap and Xaero's World Map. In Diorama, enable Geotagged Screenshots Modern in the Addons settings. Screenshot previews and clicking use the map's rendering hooks; if those hooks change in a newer Diorama release, the API markers remain available. With Xaero, ensure screenshot waypoints are enabled and select the configured screenshot waypoint set. JourneyMap and Diorama markers are rebuilt from the screenshot location index in `screenshots/geotagged_locations/`. Existing Xaero screenshot waypoints are imported into that index when Xaero is loaded.
+Install JourneyMap, FTB Chunks, Diorama (0.12.0 or newer), or both Xaero's Minimap and Xaero's World Map. In Diorama, enable Geotagged Screenshots Modern in the Addons settings. Screenshot previews and clicking use the map's rendering hooks; if those hooks change in a newer Diorama release, the API markers remain available. With Xaero, ensure screenshot waypoints are enabled and select the configured screenshot waypoint set. JourneyMap, Diorama and FTB Chunks markers are rebuilt from the screenshot location index in `screenshots/geotagged_locations/`. Existing Xaero screenshot waypoints are imported into that index when Xaero is loaded. FTB Chunks screenshots are temporary map icons supplied by its client API, not saved as FTB waypoints.
 
 **Can I include Geotagged Screenshots in my modpack?**
 
