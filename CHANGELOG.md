@@ -1,2 +1,1 @@
-- Added support for Diorama.
-- Improved screenshot previews in Diorama: smaller thumbnails without black bars and names shown only on hover.
+- Added support for FTB Chunks.
